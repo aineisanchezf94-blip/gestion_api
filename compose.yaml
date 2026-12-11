@@ -1,0 +1,58 @@
+services:
+  tls-init:
+    image: mariadb:10.11
+    entrypoint: ["/bin/sh", "/scripts/generate-mariadb-tls.sh"]
+    volumes:
+      - mariadb_tls:/tls
+      - ./certs/mariadb:/client-ca
+      - ./scripts/generate-mariadb-tls.sh:/scripts/generate-mariadb-tls.sh:ro
+    restart: "no"
+
+  db:
+    image: mariadb:10.11
+    command:
+      - "--require-secure-transport=ON"
+      - "--ssl-ca=/etc/mysql/ssl/ca.pem"
+      - "--ssl-cert=/etc/mysql/ssl/server-cert.pem"
+      - "--ssl-key=/etc/mysql/ssl/server-key.pem"
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+      MARIADB_ROOT_HOST: localhost
+      MARIADB_DATABASE: ${DB_NAME:-gestion_tareas}
+      MARIADB_USER: ${DB_USER:-gestion_api}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - gestion_tareas_data:/var/lib/mysql
+      - mariadb_tls:/etc/mysql/ssl:ro
+    depends_on:
+      tls-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  phpmyadmin:
+    image: phpmyadmin:5.2-apache
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_ARBITRARY: "0"
+      PMA_ABSOLUTE_URI: http://127.0.0.1:8081/
+      PMA_SSL: "1"
+      PMA_SSL_VERIFY: "1"
+    ports:
+      - "127.0.0.1:8081:80"
+    volumes:
+      - ./certs/mariadb:/etc/phpmyadmin/ssl:ro
+      - ./phpmyadmin/config.user.inc.php:/etc/phpmyadmin/config.user.inc.php:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  gestion_tareas_data:
+  mariadb_tls:

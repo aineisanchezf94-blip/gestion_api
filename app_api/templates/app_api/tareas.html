@@ -1,0 +1,193 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="description" content="Crear y consultar tareas.">
+    <title>Tareas | Gestión de tareas</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+      body { padding-top: 56px; }
+      .task-summary { position: sticky; top: 76px; }
+      .task-description { white-space: pre-wrap; }
+      @media (max-width: 767.98px) {
+        .task-summary { position: static; }
+      }
+    </style>
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-expand-md navbar-dark fixed-top bg-dark">
+      <a class="navbar-brand" href="/">Mis tareas</a>
+      <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="Mostrar navegación">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNavigation">
+        <ul class="navbar-nav mr-auto">
+          <li class="nav-item">
+            <a class="nav-link" href="/">Inicio</a>
+          </li>
+          <li class="nav-item active">
+            <a class="nav-link" href="/tareas/">Tareas <span class="sr-only">(actual)</span></a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/api/tareas/">API</a>
+          </li>
+        </ul>
+        <div class="d-flex align-items-center">
+          <a class="btn btn-outline-light my-2 my-sm-0 mr-2" href="http://127.0.0.1:8081/">Base de datos</a>
+          <form method="post" action="{% url 'logout' %}" class="my-2 my-sm-0">
+            {% csrf_token %}
+            <button class="btn btn-outline-light" type="submit">Cerrar sesión</button>
+          </form>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container">
+      <div class="py-5 text-center">
+        <h1 class="h2">Gestión de tareas</h1>
+        <p class="lead">Crea y administra tus tareas desde esta página.</p>
+      </div>
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-success alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+              <span aria-hidden="true">&times;</span>
+            </button>
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <div class="row">
+        <section class="col-md-8 order-md-1 mb-4" aria-labelledby="form-title">
+          <div class="card">
+            <div class="card-body p-4">
+              <h2 class="h4 mb-3" id="form-title">Nueva tarea</h2>
+              <form method="post" novalidate>
+                {% csrf_token %}
+                {% if form.non_field_errors %}
+                  <div class="alert alert-danger" role="alert">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <div class="mb-3">
+                  <label for="{{ form.titulo.id_for_label }}">{{ form.titulo.label }}</label>
+                  {{ form.titulo }}
+                  {% for error in form.titulo.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                  <label for="{{ form.descripcion.id_for_label }}">{{ form.descripcion.label }}</label>
+                  {{ form.descripcion }}
+                  {% for error in form.descripcion.errors %}
+                    <div class="invalid-feedback d-block">{{ error }}</div>
+                  {% endfor %}
+                </div>
+
+                <div class="row">
+                  <div class="col-md-6 mb-3">
+                    <label for="{{ form.estado.id_for_label }}">{{ form.estado.label }}</label>
+                    {{ form.estado }}
+                    {% for error in form.estado.errors %}
+                      <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                  </div>
+                  <div class="col-md-6 mb-3">
+                    <label for="{{ form.fecha_vencimiento.id_for_label }}">{{ form.fecha_vencimiento.label }}</label>
+                    {{ form.fecha_vencimiento }}
+                    {% for error in form.fecha_vencimiento.errors %}
+                      <div class="invalid-feedback d-block">{{ error }}</div>
+                    {% endfor %}
+                  </div>
+                </div>
+
+                <hr class="mb-4">
+                <button class="btn btn-primary btn-lg btn-block" type="submit">Guardar tarea</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <aside class="col-md-4 order-md-2 mb-4" aria-labelledby="summary-title">
+          <div class="task-summary">
+            <h2 class="h4 d-flex justify-content-between align-items-center mb-3" id="summary-title">
+              <span class="text-muted">Resumen</span>
+              <span class="badge badge-secondary badge-pill">{{ total_tareas }}</span>
+            </h2>
+            <ul class="list-group mb-3">
+              <li class="list-group-item d-flex justify-content-between">
+                <span>Tareas pendientes</span>
+                <strong>{{ tareas_pendientes }}</strong>
+              </li>
+            </ul>
+
+            <h3 class="h5 mb-3">Últimas tareas</h3>
+            <div id="task-action-feedback" class="alert alert-danger" role="alert" aria-live="polite" hidden></div>
+            <ul class="list-group mb-3">
+              {% for tarea in tareas %}
+                <li class="list-group-item" data-task-row data-api-url="{% url 'tarea-detail' tarea.pk %}">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <strong class="mr-2">{{ tarea.titulo }}</strong>
+                    <span class="badge badge-light">{{ tarea.get_estado_display }}</span>
+                  </div>
+                  {% if tarea.descripcion %}
+                    <small class="text-muted task-description d-block mt-1">{{ tarea.descripcion }}</small>
+                  {% endif %}
+                  {% if tarea.fecha_vencimiento %}
+                    <small class="text-muted d-block mt-1">Vence: {{ tarea.fecha_vencimiento|date:"d/m/Y" }}</small>
+                  {% endif %}
+                  <div class="btn-group btn-group-sm mt-3" role="group" aria-label="Acciones para {{ tarea.titulo }}">
+                    <button class="btn btn-outline-primary" type="button" data-task-read aria-expanded="false">GET Ver</button>
+                    <button class="btn btn-outline-secondary" type="button" data-task-edit-toggle aria-expanded="false">PUT Editar</button>
+                    <button class="btn btn-outline-danger" type="button" data-task-delete>DELETE Eliminar</button>
+                  </div>
+                  <div class="small task-description mt-2" data-task-details hidden></div>
+                  <form class="mt-3" data-task-edit-form hidden>
+                    {% csrf_token %}
+                    <div class="form-group">
+                      <label for="task-title-{{ tarea.pk }}">Título</label>
+                      <input class="form-control" id="task-title-{{ tarea.pk }}" name="titulo" value="{{ tarea.titulo }}" maxlength="150" required>
+                    </div>
+                    <div class="form-group">
+                      <label for="task-description-{{ tarea.pk }}">Descripción</label>
+                      <textarea class="form-control" id="task-description-{{ tarea.pk }}" name="descripcion" rows="3">{{ tarea.descripcion }}</textarea>
+                    </div>
+                    <div class="form-group">
+                      <label for="task-status-{{ tarea.pk }}">Estado</label>
+                      <select class="custom-select" id="task-status-{{ tarea.pk }}" name="estado">
+                        {% for value, label in estados %}
+                          <option value="{{ value }}" {% if tarea.estado == value %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="form-group">
+                      <label for="task-due-date-{{ tarea.pk }}">Fecha de vencimiento</label>
+                      <input class="form-control" id="task-due-date-{{ tarea.pk }}" name="fecha_vencimiento" type="date" value="{{ tarea.fecha_vencimiento|date:'Y-m-d' }}">
+                    </div>
+                    <button class="btn btn-primary btn-sm" type="submit">Guardar cambios (PUT)</button>
+                  </form>
+                </li>
+              {% empty %}
+                <li class="list-group-item text-muted">Aún no hay tareas guardadas.</li>
+              {% endfor %}
+            </ul>
+            <a class="btn btn-outline-secondary btn-block" href="http://127.0.0.1:8081/">Ver base de datos</a>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="py-4 text-center text-muted">
+        <small>Los datos se guardan en la base de datos del proyecto.</small>
+      </footer>
+    </main>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script src="{% static 'app_api/task_actions.js' %}"></script>
+  </body>
+</html>

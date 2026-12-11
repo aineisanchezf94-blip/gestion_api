@@ -1,0 +1,115 @@
+{% extends "rest_framework/api.html" %}
+{% load static %}
+
+{% block style %}
+  {{ block.super }}
+  {% if task_collection %}
+    <style>
+      .content-main > .pull-left {
+        float: none !important;
+        width: 100%;
+      }
+
+      .task-actions {
+        margin-bottom: 24px;
+      }
+
+      .task-action-row {
+        background: #fff;
+        margin-bottom: 12px;
+        padding: 16px;
+      }
+
+      .task-action-row-heading {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+
+      .task-edit-form {
+        margin-top: 16px;
+      }
+
+      .task-details {
+        margin-top: 12px;
+        white-space: pre-wrap;
+      }
+    </style>
+  {% endif %}
+{% endblock style %}
+
+{% block request_forms %}
+  {% if task_collection %}
+    <div class="alert alert-info">
+      <strong>En esta página:</strong>
+      GET lista las tareas; POST crea una. Para consultar, editar o eliminar
+      una tarea existente, usa sus botones más abajo.
+    </div>
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock request_forms %}
+
+{% block description %}
+  {{ block.super }}
+  {% if task_collection %}
+    <section class="task-actions" aria-labelledby="task-actions-title">
+      <h2 id="task-actions-title">Operaciones por tarea</h2>
+      <p>
+        GET consulta, PUT actualiza y DELETE elimina.
+        <a class="btn btn-primary btn-sm" href="#post-object-form">Crear tarea (POST)</a>
+      </p>
+      <div id="task-action-feedback" class="alert alert-danger" role="alert" aria-live="polite" hidden></div>
+      {% for tarea in task_action_rows %}
+        <article class="panel panel-default task-action-row" data-task-row data-api-url="{{ tarea.detail_url }}">
+          <div class="task-action-row-heading">
+            <strong>{{ tarea.titulo }}</strong>
+            <span class="label label-default">{{ tarea.estado|capfirst }}</span>
+          </div>
+          <div class="btn-group btn-group-sm" role="group" aria-label="Acciones para {{ tarea.titulo }}">
+            <button class="btn btn-default" type="button" data-task-read aria-expanded="false">GET Ver</button>
+            <button class="btn btn-default" type="button" data-task-edit-toggle aria-expanded="false">PUT Editar</button>
+            <button class="btn btn-danger" type="button" data-task-delete>DELETE Eliminar</button>
+          </div>
+          <pre class="task-details" data-task-details hidden></pre>
+          <form class="task-edit-form" data-task-edit-form hidden>
+            {% csrf_token %}
+            <div class="form-group">
+              <label for="task-title-{{ tarea.id }}">Título</label>
+              <input class="form-control" id="task-title-{{ tarea.id }}" name="titulo" value="{{ tarea.titulo }}" maxlength="150" required>
+            </div>
+            <div class="form-group">
+              <label for="task-description-{{ tarea.id }}">Descripción</label>
+              <textarea class="form-control" id="task-description-{{ tarea.id }}" name="descripcion" rows="3">{{ tarea.descripcion }}</textarea>
+            </div>
+            <div class="form-group">
+              <label for="task-status-{{ tarea.id }}">Estado</label>
+              <select class="form-control" id="task-status-{{ tarea.id }}" name="estado">
+                {% for value, label in task_states %}
+                  <option value="{{ value }}" {% if tarea.estado == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="task-due-date-{{ tarea.id }}">Fecha de vencimiento</label>
+              <input class="form-control" id="task-due-date-{{ tarea.id }}" name="fecha_vencimiento" type="date" value="{{ tarea.fecha_vencimiento|default_if_none:'' }}">
+            </div>
+            <button class="btn btn-primary" type="submit">Guardar cambios (PUT)</button>
+          </form>
+        </article>
+      {% empty %}
+        <p>No hay tareas todavía. Usa «Crear tarea (POST)» para agregar la primera.</p>
+      {% endfor %}
+    </section>
+  {% endif %}
+{% endblock description %}
+
+{% block script %}
+  {{ block.super }}
+  {% if task_collection %}
+    <script src="{% static 'app_api/task_actions.js' %}"></script>
+  {% endif %}
+{% endblock script %}

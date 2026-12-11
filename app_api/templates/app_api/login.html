@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="description" content="Inicia sesión para gestionar tus tareas.">
+    <title>Iniciar sesión | Gestión de tareas</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <style>
+      body { padding-top: 56px; }
+      .login-card { max-width: 440px; margin: 0 auto; }
+    </style>
+  </head>
+  <body class="bg-light">
+    <nav class="navbar navbar-dark fixed-top bg-dark">
+      <a class="navbar-brand" href="/">Mis tareas</a>
+    </nav>
+
+    <main class="container">
+      <div class="py-5 text-center">
+        <h1 class="h2">Iniciar sesión</h1>
+        <p class="lead">Ingresa con tu usuario de Django para gestionar tareas.</p>
+      </div>
+
+      <section class="card login-card">
+        <div class="card-body p-4">
+          <form method="post">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger" role="alert">
+                {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+              </div>
+            {% endif %}
+
+            <div class="form-group">
+              <label for="{{ form.username.id_for_label }}">Usuario</label>
+              <input
+                type="text"
+                name="{{ form.username.html_name }}"
+                id="{{ form.username.id_for_label }}"
+                class="form-control"
+                autocomplete="username"
+                autofocus
+                required
+              >
+              {% for error in form.username.errors %}
+                <div class="text-danger small">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <div class="form-group">
+              <label for="{{ form.password.id_for_label }}">Contraseña</label>
+              <input
+                type="password"
+                name="{{ form.password.html_name }}"
+                id="{{ form.password.id_for_label }}"
+                class="form-control"
+                autocomplete="current-password"
+                required
+              >
+              {% for error in form.password.errors %}
+                <div class="text-danger small">{{ error }}</div>
+              {% endfor %}
+            </div>
+
+            <button class="btn btn-primary btn-lg btn-block" type="submit">Entrar</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
