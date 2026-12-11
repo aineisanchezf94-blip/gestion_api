@@ -121,7 +121,7 @@ class TareaAPITests(APITestCase):
         Tarea.objects.create(**self.payload)
         payload = {**self.payload, "titulo": "  preparar   ENTREGA "}
 
-        response = self.client.post("/tareas/", payload)
+        response = self.client.post("/tareas/", payload, format="multipart")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertContains(response, "Ya existe una tarea con ese título.")
@@ -278,6 +278,7 @@ class TareaAPITests(APITestCase):
                 "password": self.password,
                 "next": "/api/tareas/",
             },
+            format="multipart",
         )
         self.assertRedirects(response, "/api/tareas/")
 
@@ -331,7 +332,11 @@ class TareaAPITests(APITestCase):
     def test_task_page_saves_valid_form(self):
         self.authenticate()
 
-        response = self.client.post("/tareas/", self.payload)
+        response = self.client.post(
+            "/tareas/",
+            self.payload,
+            format="multipart",
+        )
 
         self.assertRedirects(response, "/tareas/")
         self.assertEqual(Tarea.objects.count(), 1)
@@ -341,7 +346,7 @@ class TareaAPITests(APITestCase):
         self.authenticate()
         payload = {**self.payload, "titulo": ""}
 
-        response = self.client.post("/tareas/", payload)
+        response = self.client.post("/tareas/", payload, format="multipart")
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertContains(response, "Este campo es obligatorio.")
@@ -366,6 +371,7 @@ class TareaAPITests(APITestCase):
         response = self.client.post(
             "/login/",
             {"username": self.username, "password": self.password},
+            format="multipart",
         )
 
         self.assertRedirects(response, "/tareas/")
@@ -375,6 +381,7 @@ class TareaAPITests(APITestCase):
         response = self.client.post(
             "/login/",
             {"username": self.username, "password": "incorrecta"},
+            format="multipart",
         )
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -394,6 +401,7 @@ class TareaAPITests(APITestCase):
                 "password": self.password,
                 "next": "https://example.com/",
             },
+            format="multipart",
         )
 
         self.assertRedirects(response, "/tareas/")
